@@ -32,19 +32,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     checkAuth();
     
-    // Handle deep links (cold start)
-    Linking.getInitialURL().then((url) => {
-      if (url) {
-        handleRedirect(url);
+    // For web, check URL hash for session_id immediately
+    if (Platform.OS === 'web' && typeof window !== 'undefined') {
+      const hash = window.location.hash;
+      const sessionId = hash.includes('#session_id=') 
+        ? hash.split('#session_id=')[1].split('&')[0] 
+        : null;
+      
+      if (sessionId) {
+        console.log('Found session_id in URL hash:', sessionId);
+        exchangeSessionId(sessionId).then(() => {
+          // Clean up URL
+          window.history.replaceState({}, document.title, window.location.pathname);
+        });
+        return;
       }
-    });
+    }
+    
+    // Handle deep links (cold start) for mobile
+    if (Platform.OS !== 'web') {
+      Linking.getInitialURL().then((url) => {
+        if (url) {
+          handleRedirect(url);
+        }
+      });
 
-    // Handle deep links (hot start)
-    const subscription = Linking.addEventListener('url', ({ url }) => {
-      handleRedirect(url);
-    });
+      // Handle deep links (hot start) for mobile
+      const subscription = Linking.addEventListener('url', ({ url }) => {
+        handleRedirect(url);
+      });
 
-    return () => subscription.remove();
+      return () => subscription.remove();
+    }
   }, []);
 
   const handleRedirect = async (url: string) => {
