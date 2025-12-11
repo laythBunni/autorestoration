@@ -9,18 +9,18 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { MainLayout } from '../../components/layout/MainLayout';
-import { Header } from '../../components/layout/Header';
-import { Card } from '../../components/common/Card';
-import { Button } from '../../components/common/Button';
-import { ManualUploadCard } from '../../components/projects/ManualUploadCard';
-import { PartFormModal } from '../../components/parts/PartFormModal';
-import { PartCard } from '../../components/parts/PartCard';
-import { ProjectChatPanel } from '../../components/chat/ProjectChatPanel';
-import { QRCodeLabel } from '../../components/parts/QRCodeLabel';
-import { projectsApi, partsApi } from '../../lib/api';
-import { Project, Part } from '../../lib/types';
-import { formatCurrency, formatDate } from '../../lib/utils';
+import { MainLayout } from '../components/layout';
+import { Header } from '../components/layout';
+import { Card } from '../components/common';
+import { Button } from '../components/common';
+import { ManualUploadCard } from '../components/projects';
+import { PartFormModal } from '../components/parts';
+import { PartCard } from '../components/parts';
+import { ProjectChatPanel } from '../components/chat';
+import { QRCodeLabel } from '../components/parts';
+import { projectsApi, partsApi } from '../lib/api';
+import { Project, Part } from '../lib/types';
+import { formatCurrency, formatDate } from '../lib/utils';
 
 export default function ProjectDetailPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
