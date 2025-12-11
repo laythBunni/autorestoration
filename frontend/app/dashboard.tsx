@@ -396,7 +396,6 @@ const styles = StyleSheet.create({
   },
   conditionGrid: {
     flexDirection: 'row',
-    gap: 12,
   },
   conditionCard: {
     flex: 1,
@@ -404,6 +403,7 @@ const styles = StyleSheet.create({
     padding: 16,
     backgroundColor: '#111827',
     borderRadius: 8,
+    marginRight: 12,
   },
   conditionIcon: {
     width: 56,
