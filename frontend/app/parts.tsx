@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, RefreshControl, TouchableOpacity } from 'react-native';
-import { MainLayout } from '../components/layout/MainLayout';
-import { Header } from '../components/layout/Header';
-import { Button } from '../components/common/Button';
-import { PartCard } from '../components/parts/PartCard';
-import { QRCodeLabel } from '../components/parts/QRCodeLabel';
-import { partsApi } from '../lib/api';
-import { Part } from '../lib/types';
+import { MainLayout } from './components/layout/MainLayout';
+import { Header } from './components/layout/Header';
+import { Button } from './components/common/Button';
+import { PartCard } from './components/parts/PartCard';
+import { QRCodeLabel } from './components/parts/QRCodeLabel';
+import { partsApi } from './lib/api';
+import { Part } from './lib/types';
 import { Ionicons } from '@expo/vector-icons';
 
 export default function PartsPage() {
