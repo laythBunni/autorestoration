@@ -1,0 +1,1 @@
+export { ProjectChatPanel } from './ProjectChatPanel';
