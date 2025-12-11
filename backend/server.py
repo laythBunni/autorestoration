@@ -74,19 +74,25 @@ class User(BaseModel):
     picture: Optional[str] = None
     created_at: datetime
 
-class Car(BaseModel):
-    car_id: str
+class Project(BaseModel):
+    project_id: str
     user_id: str
+    name: str
     model: str
     year: int
     vin: str
     purchase_price: Optional[float] = 0.0
     current_value: Optional[float] = 0.0
+    manual_url: Optional[str] = None
+    manual_filename: Optional[str] = None
+    manual_content: Optional[str] = None
+    progress_percentage: Optional[float] = 0.0
     photos: Optional[List[str]] = []
     created_at: datetime
     updated_at: datetime
 
-class CarCreate(BaseModel):
+class ProjectCreate(BaseModel):
+    name: str
     model: str
     year: int
     vin: str
