@@ -92,25 +92,25 @@ const styles = StyleSheet.create({
     paddingHorizontal: 32,
     borderRadius: 12,
     marginBottom: 48,
-    gap: 12,
     minWidth: 280,
   },
   loginButtonText: {
     color: '#ffffff',
     fontSize: 18,
     fontWeight: '600',
+    marginLeft: 12,
   },
   features: {
-    gap: 12,
     alignSelf: 'stretch',
   },
   featureItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    marginBottom: 12,
   },
   featureText: {
     fontSize: 14,
     color: '#9ca3af',
+    marginLeft: 12,
   },
 });
