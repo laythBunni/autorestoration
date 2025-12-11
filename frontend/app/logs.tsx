@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, RefreshControl } from 'react-native';
-import { MainLayout } from '../components/layout/MainLayout';
-import { Header } from '../components/layout/Header';
-import { Card } from '../components/common/Card';
-import { logsApi } from '../lib/api';
-import { Log } from '../lib/types';
+import { MainLayout } from './components/layout/MainLayout';
+import { Header } from './components/layout/Header';
+import { Card } from './components/common/Card';
+import { logsApi } from './lib/api';
+import { Log } from './lib/types';
 import { Ionicons } from '@expo/vector-icons';
-import { formatDate } from '../lib/utils';
+import { formatDate } from './lib/utils';
 
 export default function LogsPage() {
   const [logs, setLogs] = useState<Log[]>([]);
