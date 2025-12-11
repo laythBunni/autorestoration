@@ -233,7 +233,7 @@ export default function Dashboard() {
             </TouchableOpacity>
 
             <TouchableOpacity style={styles.conditionCard}>
-              <View style={[styles.conditionIcon, { backgroundColor: '#78350f" }]}>
+              <View style={[styles.conditionIcon, { backgroundColor: '#78350f' }]}>
                 <Ionicons name="build" size={28} color="#f59e0b" />
               </View>
               <Text style={styles.conditionValue}>{conditionStats.renovate}</Text>
