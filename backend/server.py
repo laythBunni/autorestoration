@@ -186,12 +186,11 @@ async def create_session(request: Request, response: Response):
         user_id = existing_user["user_id"]
     
     # Store session
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
     await db.user_sessions.insert_one({
         "user_id": user_id,
         "session_token": session_data.session_token,
-        "expires_at": datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0) + 
-                      (datetime.now(timezone.utc) - datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)) + 
-                      (datetime.fromtimestamp(7*24*60*60) - datetime.fromtimestamp(0)).replace(tzinfo=timezone.utc),
+        "expires_at": expires_at,
         "created_at": datetime.now(timezone.utc)
     })
     
