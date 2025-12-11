@@ -72,9 +72,13 @@ function AppContent() {
     return <LoadingScreen />;
   }
 
+  if (!isAuthenticated) {
+    return <LoginScreen />;
+  }
+
   return (
     <NavigationContainer independent={true}>
-      {isAuthenticated ? <MainTabs /> : <LoginScreen />}
+      <MainTabs />
     </NavigationContainer>
   );
 }
