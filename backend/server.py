@@ -1,4 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Request, Response, UploadFile, File
 from fastapi.responses import JSONResponse
 from dotenv import load_dotenv
 from starlette.middleware.cors import CORSMiddleware
@@ -11,6 +11,7 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone, timedelta
 import httpx
+import base64
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 
 ROOT_DIR = Path(__file__).parent
@@ -127,7 +128,7 @@ class PartCreate(BaseModel):
 
 class Log(BaseModel):
     log_id: str
-    car_id: str
+    project_id: str
     part_id: Optional[str] = None
     user_id: str
     log_type: str  # "disassembly" or "assembly"
@@ -137,7 +138,7 @@ class Log(BaseModel):
     timestamp: datetime
 
 class LogCreate(BaseModel):
-    car_id: str
+    project_id: str
     part_id: Optional[str] = None
     log_type: str
     action: str
@@ -147,14 +148,19 @@ class LogCreate(BaseModel):
 class ChatMessage(BaseModel):
     message_id: str
     user_id: str
-    car_id: Optional[str] = None
+    project_id: Optional[str] = None
     role: str  # "user" or "assistant"
     content: str
     timestamp: datetime
 
 class ChatRequest(BaseModel):
     message: str
-    car_id: Optional[str] = None
+    project_id: Optional[str] = None
+
+class ManualUpload(BaseModel):
+    project_id: str
+    filename: str
+    content: str  # base64 encoded
 
 # ============= AUTH ENDPOINTS =============
 @api_router.post("/auth/session")
@@ -230,56 +236,82 @@ async def logout(request: Request, response: Response):
     response.delete_cookie("session_token")
     return {"message": "Logged out successfully"}
 
-# ============= CAR ENDPOINTS =============
-@api_router.get("/cars", response_model=List[Car])
-async def get_cars(user = Depends(get_current_user)):
-    cars = await db.cars.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(1000)
-    return cars
+# ============= PROJECT ENDPOINTS =============
+@api_router.get("/projects", response_model=List[Project])
+async def get_projects(user = Depends(get_current_user)):
+    projects = await db.projects.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(1000)
+    return projects
 
-@api_router.post("/cars", response_model=Car)
-async def create_car(car_data: CarCreate, user = Depends(get_current_user)):
-    car_id = f"car_{uuid.uuid4().hex[:12]}"
+@api_router.post("/projects", response_model=Project)
+async def create_project(project_data: ProjectCreate, user = Depends(get_current_user)):
+    project_id = f"project_{uuid.uuid4().hex[:12]}"
     now = datetime.now(timezone.utc)
     
-    car = Car(
-        car_id=car_id,
+    project = Project(
+        project_id=project_id,
         user_id=user["user_id"],
-        model=car_data.model,
-        year=car_data.year,
-        vin=car_data.vin,
-        purchase_price=car_data.purchase_price or 0.0,
-        current_value=car_data.current_value or 0.0,
-        photos=car_data.photos or [],
+        name=project_data.name,
+        model=project_data.model,
+        year=project_data.year,
+        vin=project_data.vin,
+        purchase_price=project_data.purchase_price or 0.0,
+        current_value=project_data.current_value or 0.0,
+        photos=project_data.photos or [],
+        manual_url=None,
+        manual_filename=None,
+        manual_content=None,
+        progress_percentage=0.0,
         created_at=now,
         updated_at=now
     )
     
-    await db.cars.insert_one(car.dict())
-    return car
+    await db.projects.insert_one(project.dict())
+    return project
 
-@api_router.get("/cars/{car_id}", response_model=Car)
-async def get_car(car_id: str, user = Depends(get_current_user)):
-    car = await db.cars.find_one({"car_id": car_id, "user_id": user["user_id"]}, {"_id": 0})
-    if not car:
-        raise HTTPException(status_code=404, detail="Car not found")
-    return car
+@api_router.get("/projects/{project_id}", response_model=Project)
+async def get_project(project_id: str, user = Depends(get_current_user)):
+    project = await db.projects.find_one({"project_id": project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    return project
+
+@api_router.post("/projects/{project_id}/manual")
+async def upload_manual(project_id: str, manual_data: ManualUpload, user = Depends(get_current_user)):
+    # Verify project belongs to user
+    project = await db.projects.find_one({"project_id": project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    # Store manual content (in production, would extract text from PDF)
+    # For now, storing base64 content
+    await db.projects.update_one(
+        {"project_id": project_id},
+        {"$set": {
+            "manual_url": manual_data.content[:100],  # Store first 100 chars as URL reference
+            "manual_filename": manual_data.filename,
+            "manual_content": manual_data.content,
+            "updated_at": datetime.now(timezone.utc)
+        }}
+    )
+    
+    return {"message": "Manual uploaded successfully", "filename": manual_data.filename}
 
 # ============= PARTS ENDPOINTS =============
 @api_router.get("/parts", response_model=List[Part])
-async def get_parts(car_id: Optional[str] = None, user = Depends(get_current_user)):
+async def get_parts(project_id: Optional[str] = None, user = Depends(get_current_user)):
     query = {"user_id": user["user_id"]}
-    if car_id:
-        query["car_id"] = car_id
+    if project_id:
+        query["project_id"] = project_id
     
     parts = await db.parts.find(query, {"_id": 0}).to_list(1000)
     return parts
 
 @api_router.post("/parts", response_model=Part)
 async def create_part(part_data: PartCreate, user = Depends(get_current_user)):
-    # Verify car belongs to user
-    car = await db.cars.find_one({"car_id": part_data.car_id, "user_id": user["user_id"]}, {"_id": 0})
-    if not car:
-        raise HTTPException(status_code=404, detail="Car not found")
+    # Verify project belongs to user
+    project = await db.projects.find_one({"project_id": part_data.project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
     
     part_id = f"part_{uuid.uuid4().hex[:12]}"
     qr_code = f"QR_{uuid.uuid4().hex[:8].upper()}"
@@ -287,12 +319,14 @@ async def create_part(part_data: PartCreate, user = Depends(get_current_user)):
     
     part = Part(
         part_id=part_id,
-        car_id=part_data.car_id,
+        project_id=part_data.project_id,
         user_id=user["user_id"],
         name=part_data.name,
         oem_number=part_data.oem_number,
-        status=part_data.status or "available",
+        condition=part_data.condition or "good",
+        status=part_data.status or "removed",
         location=part_data.location,
+        notes=part_data.notes,
         qr_code=qr_code,
         photos=part_data.photos or [],
         created_at=now,
@@ -323,26 +357,26 @@ async def update_part(part_id: str, updates: dict, user = Depends(get_current_us
 
 # ============= LOGS ENDPOINTS =============
 @api_router.get("/logs", response_model=List[Log])
-async def get_logs(car_id: Optional[str] = None, user = Depends(get_current_user)):
+async def get_logs(project_id: Optional[str] = None, user = Depends(get_current_user)):
     query = {"user_id": user["user_id"]}
-    if car_id:
-        query["car_id"] = car_id
+    if project_id:
+        query["project_id"] = project_id
     
     logs = await db.logs.find(query, {"_id": 0}).sort("timestamp", -1).to_list(1000)
     return logs
 
 @api_router.post("/logs", response_model=Log)
 async def create_log(log_data: LogCreate, user = Depends(get_current_user)):
-    # Verify car belongs to user
-    car = await db.cars.find_one({"car_id": log_data.car_id, "user_id": user["user_id"]}, {"_id": 0})
-    if not car:
-        raise HTTPException(status_code=404, detail="Car not found")
+    # Verify project belongs to user
+    project = await db.projects.find_one({"project_id": log_data.project_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
     
     log_id = f"log_{uuid.uuid4().hex[:12]}"
     
     log = Log(
         log_id=log_id,
-        car_id=log_data.car_id,
+        project_id=log_data.project_id,
         part_id=log_data.part_id,
         user_id=user["user_id"],
         log_type=log_data.log_type,
@@ -365,44 +399,65 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
         user_msg = ChatMessage(
             message_id=user_msg_id,
             user_id=user["user_id"],
-            car_id=chat_req.car_id,
+            project_id=chat_req.project_id,
             role="user",
             content=chat_req.message,
             timestamp=datetime.now(timezone.utc)
         )
         await db.chat_messages.insert_one(user_msg.dict())
         
-        # Get context: user's cars and recent messages
-        cars = await db.cars.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(10)
+        # Get context: user's projects and recent messages
+        projects = await db.projects.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(10)
         recent_messages = await db.chat_messages.find(
             {"user_id": user["user_id"]},
             {"_id": 0}
         ).sort("timestamp", -1).limit(10).to_list(10)
         
+        # If project-specific, get project details and manual
+        project_context = ""
+        if chat_req.project_id:
+            project = await db.projects.find_one({"project_id": chat_req.project_id}, {"_id": 0})
+            if project:
+                project_context = f"\nCurrent Project: {project['name']} - {project['year']} {project['model']} (VIN: {project['vin']})\n"
+                if project.get('manual_content'):
+                    project_context += f"Parts Manual Available: {project.get('manual_filename')}\n"
+                    project_context += "You have access to the official parts manual. Guide the user through the restoration process step-by-step.\n"
+        
         # Build context
         context = f"User: {user['name']}\n"
-        if cars:
-            context += f"\nUser's cars:\n"
-            for car in cars:
-                context += f"- {car['year']} {car['model']} (VIN: {car['vin']})\n"
+        if projects:
+            context += f"\nUser's restoration projects:\n"
+            for proj in projects:
+                context += f"- {proj['name']}: {proj['year']} {proj['model']} (Progress: {proj.get('progress_percentage', 0)}%)\n"
+        
+        context += project_context
         
         # System message for the AI assistant
-        system_message = f"""You are an expert classic car restoration assistant specializing in 1961 Jaguar E-Types and similar vintage cars. 
-        
-You help users with:
-- Adding and managing their restoration projects
-- Logging disassembly and assembly steps
-- Parts inventory management
-- Restoration guidance and best practices
-- QR code tracking
-- Photo documentation
+        system_message = f"""You are an expert classic car restoration assistant specializing in Jaguar E-Types and vintage vehicles.
 
-Be conversational, helpful, and concise. When users want to add cars or parts, guide them through the process.
+Your role:
+- Guide users through restoration projects step-by-step
+- Reference the official parts manual when available
+- Help log parts with photos, condition assessment, and QR codes
+- Provide detailed disassembly/assembly instructions
+- Recommend whether parts should be replaced, renovated, or are in good condition
+- Suggest storage locations and organization strategies
+- Track restoration progress
 
 {context}
 
 Previous conversation:
 {chr(10).join([f'{msg["role"]}: {msg["content"]}' for msg in reversed(recent_messages[-5:])])}
+
+When helping with part logging:
+1. Ask for part name and OEM number
+2. Request a photo
+3. Assess condition (replace/renovate/good)
+4. Suggest storage location
+5. Generate QR code for tracking
+6. Move to next step
+
+Be conversational, encouraging, and detail-oriented.
 """
         
         # Call LLM
@@ -420,7 +475,7 @@ Previous conversation:
         assistant_msg = ChatMessage(
             message_id=assistant_msg_id,
             user_id=user["user_id"],
-            car_id=chat_req.car_id,
+            project_id=chat_req.project_id,
             role="assistant",
             content=assistant_response,
             timestamp=datetime.now(timezone.utc)
@@ -437,10 +492,10 @@ Previous conversation:
         raise HTTPException(status_code=500, detail=str(e))
 
 @api_router.get("/chat/history", response_model=List[ChatMessage])
-async def get_chat_history(car_id: Optional[str] = None, limit: int = 50, user = Depends(get_current_user)):
+async def get_chat_history(project_id: Optional[str] = None, limit: int = 50, user = Depends(get_current_user)):
     query = {"user_id": user["user_id"]}
-    if car_id:
-        query["car_id"] = car_id
+    if project_id:
+        query["project_id"] = project_id
     
     messages = await db.chat_messages.find(query, {"_id": 0}).sort("timestamp", -1).limit(limit).to_list(limit)
     return list(reversed(messages))
