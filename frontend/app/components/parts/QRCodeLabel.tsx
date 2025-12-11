@@ -160,7 +160,6 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
-    gap: 12,
     marginBottom: 16,
   },
   hint: {

@@ -144,7 +144,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     marginTop: 8,
-    gap: 12,
   },
   button: {
     minWidth: 120,

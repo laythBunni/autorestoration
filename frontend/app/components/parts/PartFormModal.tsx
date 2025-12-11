@@ -232,7 +232,6 @@ const styles = StyleSheet.create({
   optionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
   },
   option: {
     flexDirection: 'row',
@@ -243,7 +242,6 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    gap: 6,
   },
   optionSelected: {
     backgroundColor: '#1e3a8a',
@@ -265,7 +263,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     marginTop: 24,
-    gap: 12,
   },
   button: {
     minWidth: 140,

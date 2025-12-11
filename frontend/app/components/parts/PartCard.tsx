@@ -129,7 +129,6 @@ const styles = StyleSheet.create({
   },
   badges: {
     flexDirection: 'row',
-    gap: 8,
     marginBottom: 12,
   },
   badge: {
@@ -138,7 +137,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
-    gap: 4,
   },
   badgeDot: {
     width: 6,
@@ -153,7 +151,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 8,
-    gap: 4,
   },
   detailText: {
     fontSize: 12,
@@ -176,7 +173,6 @@ const styles = StyleSheet.create({
   qrInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
   },
   qrText: {
     fontSize: 12,
@@ -186,7 +182,6 @@ const styles = StyleSheet.create({
   photoCount: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
   },
   photoText: {
     fontSize: 12,

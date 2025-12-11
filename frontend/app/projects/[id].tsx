@@ -238,7 +238,6 @@ const styles = StyleSheet.create({
   },
   headerActions: {
     flexDirection: 'row',
-    gap: 12,
   },
   leftPanel: {
     flex: 1,
@@ -250,13 +249,11 @@ const styles = StyleSheet.create({
     margin: 16,
   },
   infoGrid: {
-    gap: 16,
     marginBottom: 20,
   },
   infoItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
   },
   infoText: {
     flex: 1,
@@ -315,7 +312,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   partsList: {
-    gap: 12,
   },
   chatPanel: {
     flex: 1,
@@ -334,7 +330,6 @@ const styles = StyleSheet.create({
   chatHeaderContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
     marginBottom: 8,
   },
   chatTitle: {

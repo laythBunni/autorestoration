@@ -194,7 +194,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginTop: 12,
-    gap: 6,
   },
   photoCount: {
     fontSize: 12,
