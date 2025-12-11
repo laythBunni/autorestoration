@@ -102,23 +102,27 @@ class ProjectCreate(BaseModel):
 
 class Part(BaseModel):
     part_id: str
-    car_id: str
+    project_id: str
     user_id: str
     name: str
     oem_number: Optional[str] = None
-    status: str = "available"  # available, used, refurbished
+    condition: str = "good"  # good, renovate, replace
+    status: str = "removed"  # removed, stored, renovated, installed
     location: Optional[str] = None
+    notes: Optional[str] = None
     qr_code: str
     photos: Optional[List[str]] = []
     created_at: datetime
     updated_at: datetime
 
 class PartCreate(BaseModel):
-    car_id: str
+    project_id: str
     name: str
     oem_number: Optional[str] = None
-    status: Optional[str] = "available"
+    condition: Optional[str] = "good"
+    status: Optional[str] = "removed"
     location: Optional[str] = None
+    notes: Optional[str] = None
     photos: Optional[List[str]] = []
 
 class Log(BaseModel):
