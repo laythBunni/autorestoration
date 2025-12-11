@@ -1,11 +1,18 @@
 import React from 'react';
-import { Slot } from 'expo-router';
+import { Stack } from 'expo-router';
 import { AuthProvider } from './context/AuthContext';
 
 export default function RootLayout() {
   return (
     <AuthProvider>
-      <Slot />
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="index" />
+        <Stack.Screen name="dashboard" />
+        <Stack.Screen name="projects/index" />
+        <Stack.Screen name="projects/[id]" />
+        <Stack.Screen name="parts" />
+        <Stack.Screen name="logs" />
+      </Stack>
     </AuthProvider>
   );
 }

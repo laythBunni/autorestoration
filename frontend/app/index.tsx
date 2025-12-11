@@ -16,5 +16,6 @@ export default function Index() {
     return <LoginScreen />;
   }
 
-  return <Redirect href="/(tabs)/chat" />;
+  // Redirect authenticated users to dashboard
+  return <Redirect href="/dashboard" />;
 }
