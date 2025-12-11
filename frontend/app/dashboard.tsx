@@ -2,13 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Dimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { MainLayout } from '../components/layout/MainLayout';
-import { Header } from '../components/layout/Header';
-import { Card } from '../components/common/Card';
-import { Button } from '../components/common/Button';
-import { projectsApi, partsApi } from '../lib/api';
-import { Project, Part } from '../lib/types';
-import { formatCurrency } from '../lib/utils';
+import { MainLayout } from './components/layout/MainLayout';
+import { Header } from './components/layout/Header';
+import { Card } from './components/common/Card';
+import { Button } from './components/common/Button';
+import { projectsApi, partsApi } from './lib/api';
+import { Project, Part } from './lib/types';
+import { formatCurrency } from './lib/utils';
 
 export default function Dashboard() {
   const router = useRouter();
