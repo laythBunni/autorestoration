@@ -335,17 +335,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     padding: 16,
-    gap: 16,
   },
   statCard: {
     flex: 1,
     minWidth: 200,
     padding: 20,
+    marginRight: 16,
+    marginBottom: 16,
   },
   statContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
   },
   statText: {
     flex: 1,
