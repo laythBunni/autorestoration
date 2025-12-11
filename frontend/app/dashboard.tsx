@@ -365,10 +365,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   statusGrid: {
-    gap: 16,
+    marginBottom: 16,
   },
   statusItem: {
-    marginBottom: 8,
+    marginBottom: 16,
   },
   statusBar: {
     height: 8,
