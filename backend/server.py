@@ -282,14 +282,20 @@ async def upload_manual(project_id: str, manual_data: ManualUpload, user = Depen
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
     
-    # Store manual content (in production, would extract text from PDF)
-    # For now, storing base64 content
+    # Check file size (MongoDB has 16MB limit)
+    # For production, would upload to S3 and store URL
+    # For now, store filename only and truncate content if too large
+    content_to_store = manual_data.content
+    if len(manual_data.content) > 15000000:  # ~15MB limit for safety
+        content_to_store = manual_data.content[:15000000]  # Truncate large files
+        logging.warning(f"Manual file truncated for project {project_id} - original size exceeded MongoDB limit")
+    
     await db.projects.update_one(
         {"project_id": project_id},
         {"$set": {
-            "manual_url": manual_data.content[:100],  # Store first 100 chars as URL reference
+            "manual_url": f"stored_as_base64_{project_id}",
             "manual_filename": manual_data.filename,
-            "manual_content": manual_data.content,
+            "manual_content": content_to_store,
             "updated_at": datetime.now(timezone.utc)
         }}
     )
