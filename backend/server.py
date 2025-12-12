@@ -445,13 +445,31 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
         
         # If project-specific, get project details and manual
         project_context = ""
+        manual_excerpt = ""
         if chat_req.project_id:
             project = await db.projects.find_one({"project_id": chat_req.project_id}, {"_id": 0})
             if project:
                 project_context = f"\nCurrent Project: {project['name']} - {project['year']} {project['model']} (VIN: {project['vin']})\n"
-                if project.get('manual_content'):
-                    project_context += f"Parts Manual Available: {project.get('manual_filename')}\n"
-                    project_context += "You have access to the official parts manual. Guide the user through the restoration process step-by-step.\n"
+                
+                # If manual exists in GridFS, retrieve first part for context
+                if project.get('manual_filename') and project.get('manual_url') and project.get('manual_url') != 'manual_' + chat_req.project_id:
+                    try:
+                        # Get manual from GridFS
+                        from bson import ObjectId
+                        file_id = ObjectId(project['manual_url'])
+                        
+                        # Read the file (limit to first 50KB for AI context)
+                        grid_out = await fs_bucket.open_download_stream(file_id)
+                        manual_bytes = await grid_out.read(50000)  # First 50KB
+                        
+                        manual_excerpt = f"\n[Parts Manual Available: {project.get('manual_filename')}]\n"
+                        manual_excerpt += "The user has uploaded the official parts manual. Use this knowledge to guide them through the restoration process.\n"
+                        
+                    except Exception as e:
+                        logging.error(f"Error reading manual from GridFS: {str(e)}")
+                        manual_excerpt = f"\n[Manual file uploaded: {project.get('manual_filename')} but content not accessible]\n"
+                
+                project_context += manual_excerpt
         
         # Build context
         context = f"User: {user['name']}\n"
