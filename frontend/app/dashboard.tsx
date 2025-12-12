@@ -349,6 +349,7 @@ const styles = StyleSheet.create({
   },
   statText: {
     flex: 1,
+    marginLeft: 16,
   },
   statValue: {
     fontSize: 32,
