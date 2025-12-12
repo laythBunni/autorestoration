@@ -290,14 +290,32 @@ async def upload_manual(project_id: str, manual_data: ManualUpload, user = Depen
     try:
         # Decode base64 content
         if manual_data.content.startswith('data:'):
-            # Remove data URL prefix (e.g., "data:application/pdf;base64,")
             base64_content = manual_data.content.split(',')[1]
         else:
             base64_content = manual_data.content
         
         pdf_bytes = base64.b64decode(base64_content)
         
-        # Upload to GridFS
+        # Extract text from PDF for AI context
+        extracted_text = ""
+        try:
+            pdf_reader = PdfReader(io.BytesIO(pdf_bytes))
+            # Extract text from first 50 pages (or all pages if less)
+            max_pages = min(50, len(pdf_reader.pages))
+            for page_num in range(max_pages):
+                page = pdf_reader.pages[page_num]
+                extracted_text += page.extract_text() + "\\n"
+            
+            # Limit text to ~100KB for MongoDB storage
+            if len(extracted_text) > 100000:
+                extracted_text = extracted_text[:100000] + "\\n... [Manual content truncated for storage]"
+            
+            logging.info(f"Extracted {len(extracted_text)} characters from PDF with {len(pdf_reader.pages)} pages")
+        except Exception as e:
+            logging.error(f"Error extracting text from PDF: {str(e)}")
+            extracted_text = "[PDF text extraction failed - AI will work without manual text]"
+        
+        # Upload full PDF to GridFS for future reference
         file_id = await fs_bucket.upload_from_stream(
             manual_data.filename,
             io.BytesIO(pdf_bytes),
@@ -309,19 +327,24 @@ async def upload_manual(project_id: str, manual_data: ManualUpload, user = Depen
             }
         )
         
-        # Update project with GridFS file reference
+        # Update project with GridFS file reference AND extracted text
         await db.projects.update_one(
             {"project_id": project_id},
             {"$set": {
                 "manual_url": str(file_id),  # GridFS file ID
                 "manual_filename": manual_data.filename,
-                "manual_content": "stored_in_gridfs",  # Indicator
+                "manual_content": extracted_text,  # Extracted text for AI
                 "updated_at": datetime.now(timezone.utc)
             }}
         )
         
         logging.info(f"Manual uploaded to GridFS: {manual_data.filename} (file_id: {file_id})")
-        return {"message": "Manual uploaded successfully", "filename": manual_data.filename, "file_id": str(file_id)}
+        return {
+            "message": "Manual uploaded successfully", 
+            "filename": manual_data.filename, 
+            "file_id": str(file_id),
+            "pages_extracted": len(pdf_reader.pages) if 'pdf_reader' in locals() else 0
+        }
     
     except Exception as e:
         logging.error(f"Error uploading manual: {str(e)}")
