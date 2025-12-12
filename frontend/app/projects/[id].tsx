@@ -65,6 +65,11 @@ export default function ProjectDetailPage() {
     setShowQRLabel(true);
   };
 
+  const handlePartLongPress = (part: Part) => {
+    setSelectedPart(part);
+    setShowEditForm(true);
+  };
+
   if (loading || !project) {
     return (
       <MainLayout>
