@@ -15,6 +15,8 @@ import base64
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 import io
 from PyPDF2 import PdfReader
+import pytesseract
+from pdf2image import convert_from_bytes
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
