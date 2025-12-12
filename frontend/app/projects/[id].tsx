@@ -212,14 +212,26 @@ export default function ProjectDetailPage() {
       />
 
       {selectedPart && (
-        <QRCodeLabel
-          visible={showQRLabel}
-          onClose={() => {
-            setShowQRLabel(false);
-            setSelectedPart(null);
-          }}
-          part={selectedPart}
-        />
+        <>
+          <EditPartModal
+            visible={showEditForm}
+            onClose={() => {
+              setShowEditForm(false);
+              setSelectedPart(null);
+            }}
+            part={selectedPart}
+            onSuccess={handlePartSuccess}
+          />
+          
+          <QRCodeLabel
+            visible={showQRLabel}
+            onClose={() => {
+              setShowQRLabel(false);
+              setSelectedPart(null);
+            }}
+            part={selectedPart}
+          />
+        </>
       )}
     </MainLayout>
   );
