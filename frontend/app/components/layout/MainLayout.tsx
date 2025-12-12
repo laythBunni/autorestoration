@@ -8,12 +8,14 @@ interface MainLayoutProps {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { width } = useWindowDimensions();
+  
+  // Only show sidebar on web platform for iPad/Desktop
   const showSidebar = Platform.OS === 'web' && width >= 768;
 
   return (
     <View style={styles.container}>
       {showSidebar && <Sidebar />}
-      <View style={[styles.content, showSidebar && styles.contentWithSidebar]}>
+      <View style={[styles.content, showSidebar ? styles.contentWithSidebar : null]}>
         {children}
       </View>
     </View>
@@ -23,8 +25,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    flexDirection: 'row',
     backgroundColor: '#0c0c0c',
+    flexDirection: 'row',
     position: 'relative',
   },
   content: {

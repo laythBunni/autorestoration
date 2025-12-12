@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
 import { Link, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
@@ -31,28 +31,19 @@ export const Sidebar = () => {
       </View>
 
       {/* Navigation */}
-      <ScrollView style={styles.nav}>
+      <ScrollView style={styles.nav} contentContainerStyle={styles.navContent}>
         {navItems.map((item) => {
           const isActive = pathname === item.path;
           return (
             <Link key={item.path} href={item.path} asChild>
-              <TouchableOpacity
-                style={[
-                  styles.navItem,
-                  isActive ? styles.navItemActive : null,
-                ]}
-              >
+              <TouchableOpacity style={isActive ? styles.navItemActive : styles.navItem}>
                 <Ionicons
                   name={item.icon}
                   size={20}
                   color={isActive ? '#2563eb' : '#9ca3af'}
+                  style={styles.navIcon}
                 />
-                <Text
-                  style={[
-                    styles.navText,
-                    isActive ? styles.navTextActive : null,
-                  ]}
-                >
+                <Text style={isActive ? styles.navTextActive : styles.navText}>
                   {item.name}
                 </Text>
               </TouchableOpacity>
@@ -73,10 +64,10 @@ export const Sidebar = () => {
           )}
           <View style={styles.userText}>
             <Text style={styles.userName} numberOfLines={1}>
-              {user?.name}
+              {user?.name || 'User'}
             </Text>
             <Text style={styles.userEmail} numberOfLines={1}>
-              {user?.email}
+              {user?.email || ''}
             </Text>
           </View>
         </View>
@@ -94,10 +85,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#111111',
     borderRightWidth: 1,
     borderRightColor: '#1f2937',
+    flexDirection: 'column',
     position: 'absolute',
     top: 0,
     bottom: 0,
     left: 0,
+    zIndex: 10,
   },
   header: {
     padding: 24,
@@ -118,6 +111,8 @@ const styles = StyleSheet.create({
   },
   nav: {
     flex: 1,
+  },
+  navContent: {
     padding: 16,
   },
   navItem: {
@@ -126,18 +121,28 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 8,
     marginBottom: 4,
+    backgroundColor: 'transparent',
   },
   navItemActive: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    marginBottom: 4,
     backgroundColor: '#1e3a8a',
   },
+  navIcon: {
+    marginRight: 12,
+  },
   navText: {
-    marginLeft: 12,
     fontSize: 14,
     color: '#9ca3af',
     fontWeight: '500',
   },
   navTextActive: {
+    fontSize: 14,
     color: '#ffffff',
+    fontWeight: '500',
   },
   footer: {
     padding: 16,
@@ -151,6 +156,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    marginRight: 8,
   },
   avatar: {
     width: 40,
