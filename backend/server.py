@@ -555,113 +555,64 @@ When logging parts:
 Be proactive and helpful!
 """
         
-        # Define function for logging parts
-        tools = [
-            {
-                "type": "function",
-                "function": {
-                    "name": "log_part",
-                    "description": "Log a part that was removed/installed during restoration. Creates a database entry with QR code.",
-                    "parameters": {
-                        "type": "object",
-                        "properties": {
-                            "part_name": {
-                                "type": "string",
-                                "description": "Name of the part (e.g., 'Front Bumper', 'Carburetor Assembly')"
-                            },
-                            "oem_number": {
-                                "type": "string",
-                                "description": "OEM part number from the manual or your knowledge"
-                            },
-                            "condition": {
-                                "type": "string",
-                                "enum": ["good", "renovate", "replace"],
-                                "description": "Condition assessment of the part"
-                            },
-                            "status": {
-                                "type": "string",
-                                "enum": ["removed", "stored", "renovated", "installed"],
-                                "description": "Current status of the part"
-                            },
-                            "notes": {
-                                "type": "string",
-                                "description": "Any observations or notes about the part"
-                            }
-                        },
-                        "required": ["part_name", "condition", "status"]
-                    }
-                }
-            }
-        ]
+        # Call LLM (use emergentintegrations - doesn't support function calling yet)
+        # For now, use smart prompting to make AI suggest structured responses
+        chat = LlmChat(
+            api_key=os.environ['EMERGENT_LLM_KEY'],
+            session_id=user["user_id"],
+            system_message=system_message
+        ).with_model("openai", "gpt-4o-mini")
         
-        # Call LLM with function calling
-        import openai
-        openai_client = openai.AsyncOpenAI(api_key=os.environ['EMERGENT_LLM_KEY'])
+        user_message = UserMessage(text=chat_req.message)
+        assistant_response = await chat.send_message(user_message)
         
-        # Build messages for OpenAI
-        messages = [
-            {"role": "system", "content": system_message},
-            {"role": "user", "content": chat_req.message}
-        ]
-        
-        response = await openai_client.chat.completions.create(
-            model="gpt-4o-mini",
-            messages=messages,
-            tools=tools,
-            tool_choice="auto"
-        )
-        
-        assistant_message = response.choices[0].message
-        
-        # Check if AI wants to call a function
-        if assistant_message.tool_calls:
-            tool_call = assistant_message.tool_calls[0]
-            function_name = tool_call.function.name
-            
-            if function_name == "log_part":
-                import json
-                function_args = json.loads(tool_call.function.arguments)
-                
-                # Create the part using the AI's parameters
-                part_id = f"part_{uuid.uuid4().hex[:12]}"
-                qr_code = f"QR_{uuid.uuid4().hex[:8].upper()}"
-                now = datetime.now(timezone.utc)
-                
-                part = Part(
-                    part_id=part_id,
-                    project_id=chat_req.project_id,
-                    user_id=user["user_id"],
-                    name=function_args.get("part_name"),
-                    oem_number=function_args.get("oem_number"),
-                    condition=function_args.get("condition", "good"),
-                    status=function_args.get("status", "removed"),
-                    location=function_args.get("location"),
-                    notes=function_args.get("notes"),
-                    qr_code=qr_code,
-                    photos=[],
-                    created_at=now,
-                    updated_at=now
-                )
-                
-                await db.parts.insert_one(part.dict())
-                
-                # Generate response confirming the action
-                assistant_response = f"""✅ Part logged successfully!
-
-**{function_args.get('part_name')}**
-- OEM Number: {function_args.get('oem_number', 'Not specified')}
-- Condition: {function_args.get('condition').upper()}
-- Status: {function_args.get('status').upper()}
-- QR Code: {qr_code} (ready to print)
-
-The part is now in your inventory. You can:
-- Add a photo by clicking on it in the Parts section
-- Print the QR label
-- Update storage location when you store it
-
-Ready for the next step?"""
-        else:
-            assistant_response = assistant_message.content
+        # Parse AI response for structured part logging intent
+        # If AI suggests logging a part, it will format response as:
+        # LOG_PART: {name}, {oem}, {condition}
+        if "LOG_PART:" in assistant_response:
+            try:
+                # Extract part info from AI response
+                lines = assistant_response.split('\n')
+                for line in lines:
+                    if line.startswith("LOG_PART:"):
+                        part_info = line.replace("LOG_PART:", "").strip()
+                        parts_list = part_info.split(',')
+                        
+                        if len(parts_list) >= 2:
+                            part_name = parts_list[0].strip()
+                            oem_number = parts_list[1].strip() if len(parts_list) > 1 else None
+                            condition = parts_list[2].strip().lower() if len(parts_list) > 2 else "good"
+                            
+                            # Create the part
+                            part_id = f"part_{uuid.uuid4().hex[:12]}"
+                            qr_code = f"QR_{uuid.uuid4().hex[:8].upper()}"
+                            now = datetime.now(timezone.utc)
+                            
+                            part = Part(
+                                part_id=part_id,
+                                project_id=chat_req.project_id,
+                                user_id=user["user_id"],
+                                name=part_name,
+                                oem_number=oem_number,
+                                condition=condition if condition in ['good', 'renovate', 'replace'] else 'good',
+                                status="removed",
+                                location=None,
+                                notes=None,
+                                qr_code=qr_code,
+                                photos=[],
+                                created_at=now,
+                                updated_at=now
+                            )
+                            
+                            await db.parts.insert_one(part.dict())
+                            
+                            # Update response to confirm
+                            assistant_response = assistant_response.replace(
+                                line,
+                                f"✅ **Part Logged Successfully!**\n\n{part_name}\n- OEM: {oem_number}\n- QR Code: {qr_code}\n- Condition: {condition.upper()}\n\nThe part is now in your inventory. Add a photo and storage location by clicking on it!"
+                            )
+            except Exception as e:
+                logging.error(f"Error auto-logging part: {str(e)}")
         
         # Store assistant message
         assistant_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
