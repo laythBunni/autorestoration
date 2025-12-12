@@ -474,7 +474,7 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
         # Build context
         context = f"User: {user['name']}\n"
         if projects:
-            context += f"\nUser's restoration projects:\n"
+            context += "\nUser's restoration projects:\n"
             for proj in projects:
                 context += f"- {proj['name']}: {proj['year']} {proj['model']} (Progress: {proj.get('progress_percentage', 0)}%)\n"
         
