@@ -462,6 +462,8 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
                         grid_out = await fs_bucket.open_download_stream(file_id)
                         manual_bytes = await grid_out.read(50000)  # First 50KB
                         
+                        # TODO: Extract text from PDF bytes for AI context
+                        # For now, just indicate manual is available
                         manual_excerpt = f"\n[Parts Manual Available: {project.get('manual_filename')}]\n"
                         manual_excerpt += "The user has uploaded the official parts manual. Use this knowledge to guide them through the restoration process.\n"
                         
