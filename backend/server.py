@@ -435,6 +435,15 @@ async def update_part(part_id: str, updates: dict, user = Depends(get_current_us
     updated_part = await db.parts.find_one({"part_id": part_id}, {"_id": 0})
     return updated_part
 
+@api_router.delete("/parts/{part_id}")
+async def delete_part(part_id: str, user = Depends(get_current_user)):
+    part = await db.parts.find_one({"part_id": part_id, "user_id": user["user_id"]}, {"_id": 0})
+    if not part:
+        raise HTTPException(status_code=404, detail="Part not found")
+    
+    await db.parts.delete_one({"part_id": part_id})
+    return {"message": "Part deleted successfully"}
+
 # ============= LOGS ENDPOINTS =============
 @api_router.get("/logs", response_model=List[Log])
 async def get_logs(project_id: Optional[str] = None, user = Depends(get_current_user)):
