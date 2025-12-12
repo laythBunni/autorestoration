@@ -14,6 +14,7 @@ import httpx
 import base64
 from emergentintegrations.llm.chat import LlmChat, UserMessage
 import io
+from PyPDF2 import PdfReader
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
