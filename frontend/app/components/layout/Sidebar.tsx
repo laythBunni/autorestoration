@@ -91,10 +91,10 @@ export const Sidebar = () => {
 const styles = StyleSheet.create({
   container: {
     width: 280,
-    height: '100%',
     backgroundColor: '#111111',
     borderRightWidth: 1,
     borderRightColor: '#1f2937',
+    flex: 1,
   },
   header: {
     padding: 24,
