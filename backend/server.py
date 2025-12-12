@@ -302,20 +302,44 @@ async def upload_manual(project_id: str, manual_data: ManualUpload, user = Depen
         extracted_text = ""
         try:
             pdf_reader = PdfReader(io.BytesIO(pdf_bytes))
-            # Extract text from first 50 pages (or all pages if less)
-            max_pages = min(50, len(pdf_reader.pages))
-            for page_num in range(max_pages):
+            total_pages = len(pdf_reader.pages)
+            
+            # Try regular text extraction first
+            for page_num in range(min(10, total_pages)):  # Sample first 10 pages
                 page = pdf_reader.pages[page_num]
-                extracted_text += page.extract_text() + "\\n"
+                page_text = page.extract_text()
+                if page_text and len(page_text.strip()) > 50:  # If we get meaningful text
+                    extracted_text += page_text + "\n"
+            
+            # If no meaningful text found, it's a scanned PDF - use OCR
+            if len(extracted_text.strip()) < 100:
+                logging.info(f"PDF appears to be scanned images. Using OCR to extract text from {total_pages} pages...")
+                extracted_text = ""
+                
+                # Convert PDF pages to images and OCR them
+                # Process first 20 pages for OCR (can be slow)
+                images = convert_from_bytes(pdf_bytes, first_page=1, last_page=min(20, total_pages))
+                
+                for i, image in enumerate(images):
+                    logging.info(f"OCR processing page {i+1}/{len(images)}...")
+                    page_text = pytesseract.image_to_string(image)
+                    extracted_text += f"\n--- Page {i+1} ---\n{page_text}\n"
+                
+                logging.info(f"OCR completed. Extracted {len(extracted_text)} characters from {len(images)} pages")
+            else:
+                # Continue extracting text from remaining pages
+                for page_num in range(10, min(50, total_pages)):
+                    page = pdf_reader.pages[page_num]
+                    extracted_text += page.extract_text() + "\n"
             
             # Limit text to ~100KB for MongoDB storage
             if len(extracted_text) > 100000:
-                extracted_text = extracted_text[:100000] + "\\n... [Manual content truncated for storage]"
+                extracted_text = extracted_text[:100000] + "\n... [Manual content truncated for storage - first 20 pages extracted]"
             
-            logging.info(f"Extracted {len(extracted_text)} characters from PDF with {len(pdf_reader.pages)} pages")
+            logging.info(f"Final extraction: {len(extracted_text)} characters from PDF with {total_pages} pages")
         except Exception as e:
             logging.error(f"Error extracting text from PDF: {str(e)}")
-            extracted_text = "[PDF text extraction failed - AI will work without manual text]"
+            extracted_text = f"[PDF processing error: {str(e)}. Manual uploaded but text not available for AI.]"
         
         # Upload full PDF to GridFS for future reference
         file_id = await fs_bucket.upload_from_stream(
