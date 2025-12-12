@@ -55,6 +55,10 @@ export const partsApi = {
     return response.data;
   },
 
+  delete: async (partId: string): Promise<void> => {
+    await api.delete(`/api/parts/${partId}`);
+  },
+
   getByQR: async (qrCode: string): Promise<Part> => {
     const response = await api.get(`/api/parts/qr/${qrCode}`);
     return response.data;
