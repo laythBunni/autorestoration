@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet, useWindowDimensions, Platform } from 'react-native';
 import { Sidebar } from './Sidebar';
 
 interface MainLayoutProps {
@@ -8,12 +8,14 @@ interface MainLayoutProps {
 
 export const MainLayout: React.FC<MainLayoutProps> = ({ children }) => {
   const { width } = useWindowDimensions();
-  const showSidebar = width >= 768; // Show sidebar on tablet and desktop
+  const showSidebar = Platform.OS === 'web' && width >= 768;
 
   return (
     <View style={styles.container}>
       {showSidebar && <Sidebar />}
-      <View style={styles.content}>{children}</View>
+      <View style={[styles.content, showSidebar && styles.contentWithSidebar]}>
+        {children}
+      </View>
     </View>
   );
 };
@@ -23,8 +25,13 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     backgroundColor: '#0c0c0c',
+    position: 'relative',
   },
   content: {
     flex: 1,
+    backgroundColor: '#0c0c0c',
+  },
+  contentWithSidebar: {
+    marginLeft: 280,
   },
 });

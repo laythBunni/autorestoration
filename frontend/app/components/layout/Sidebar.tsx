@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Image, Platform } from 'react-native';
 import { Link, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
@@ -39,7 +39,7 @@ export const Sidebar = () => {
               <TouchableOpacity
                 style={[
                   styles.navItem,
-                  isActive && styles.navItemActive,
+                  isActive ? styles.navItemActive : null,
                 ]}
               >
                 <Ionicons
@@ -50,7 +50,7 @@ export const Sidebar = () => {
                 <Text
                   style={[
                     styles.navText,
-                    isActive && styles.navTextActive,
+                    isActive ? styles.navTextActive : null,
                   ]}
                 >
                   {item.name}
@@ -94,7 +94,10 @@ const styles = StyleSheet.create({
     backgroundColor: '#111111',
     borderRightWidth: 1,
     borderRightColor: '#1f2937',
-    flex: 1,
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
   },
   header: {
     padding: 24,
