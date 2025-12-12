@@ -17,6 +17,8 @@ import io
 from PyPDF2 import PdfReader
 import pytesseract
 from pdf2image import convert_from_bytes
+import openai
+import json
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
