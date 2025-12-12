@@ -7,6 +7,8 @@ import { getConditionColor, getStatusColor } from '../../lib/utils';
 interface PartCardProps {
   part: Part;
   onPress?: () => void;
+  onLongPress?: () => void;
+  onEdit?: () => void;
 }
 
 export const PartCard: React.FC<PartCardProps> = ({ part, onPress }) => {
