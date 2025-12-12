@@ -17,6 +17,7 @@ import { ManualUploadCard } from '../components/projects';
 import { PartFormModal } from '../components/parts';
 import { PartCard } from '../components/parts';
 import { ProjectChatPanel } from '../components/chat';
+import { EditPartModal } from '../components/parts';
 import { QRCodeLabel } from '../components/parts';
 import { projectsApi, partsApi } from '../lib/api';
 import { Project, Part } from '../lib/types';
@@ -30,6 +31,7 @@ export default function ProjectDetailPage() {
   const [parts, setParts] = useState<Part[]>([]);
   const [loading, setLoading] = useState(true);
   const [showPartForm, setShowPartForm] = useState(false);
+  const [showEditForm, setShowEditForm] = useState(false);
   const [selectedPart, setSelectedPart] = useState<Part | null>(null);
   const [showQRLabel, setShowQRLabel] = useState(false);
 
