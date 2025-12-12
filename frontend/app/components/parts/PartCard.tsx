@@ -11,9 +11,9 @@ interface PartCardProps {
   onEdit?: () => void;
 }
 
-export const PartCard: React.FC<PartCardProps> = ({ part, onPress }) => {
+export const PartCard: React.FC<PartCardProps> = ({ part, onPress, onLongPress, onEdit }) => {
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} disabled={!onPress}>
+    <TouchableOpacity style={styles.card} onPress={onPress} onLongPress={onLongPress} disabled={!onPress && !onLongPress}>
       <View style={styles.header}>
         <View style={styles.iconContainer}>
           <Ionicons name="construct" size={24} color="#2563eb" />
@@ -24,6 +24,11 @@ export const PartCard: React.FC<PartCardProps> = ({ part, onPress }) => {
             <Text style={styles.oem}>OEM: {part.oem_number}</Text>
           )}
         </View>
+        {onEdit && (
+          <TouchableOpacity onPress={onEdit} style={styles.editButton}>
+            <Ionicons name="create-outline" size={20} color="#6b7280" />
+          </TouchableOpacity>
+        )}
       </View>
 
       <View style={styles.badges}>
