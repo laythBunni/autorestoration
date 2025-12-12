@@ -481,7 +481,7 @@ async def create_log(log_data: LogCreate, user = Depends(get_current_user)):
 # ============= CHAT ENDPOINTS =============
 @api_router.post("/chat")
 async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_user)):
-    """Chat with the AI restoration assistant"""
+    """Chat with the AI restoration assistant with function calling support"""
     try:
         # Store user message
         user_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
@@ -495,7 +495,7 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
         )
         await db.chat_messages.insert_one(user_msg.dict())
         
-        # Get context: user's projects and recent messages
+        # Get context
         projects = await db.projects.find({"user_id": user["user_id"]}, {"_id": 0}).to_list(10)
         recent_messages = await db.chat_messages.find(
             {"user_id": user["user_id"]},
@@ -510,12 +510,12 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
                 project_context = f"\nCurrent Project: {project['name']} - {project['year']} {project['model']} (VIN: {project['vin']})\n"
                 
                 # If manual text is available, include it in context
-                if project.get('manual_content') and project.get('manual_content') != "stored_in_gridfs":
+                if project.get('manual_content') and len(project.get('manual_content', '')) > 100:
                     manual_text = project.get('manual_content', '')
                     project_context += f"\n=== PARTS MANUAL: {project.get('manual_filename')} ===\n"
-                    project_context += f"{manual_text[:20000]}\n"  # First 20KB for AI context
+                    project_context += f"{manual_text[:20000]}\n"
                     project_context += "=== END OF MANUAL EXCERPT ===\n\n"
-                    project_context += "You have FULL ACCESS to the parts manual above. Reference specific OEM numbers, procedures, and specifications when helping the user.\n"
+                    project_context += "You have access to the parts manual above. Reference specific OEM numbers and procedures.\n"
         
         # Build context
         context = f"User: {user['name']}\n"
@@ -526,51 +526,140 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
         
         context += project_context
         
-        # System message for the AI assistant
-        system_message = f"""You are an expert classic car restoration assistant specializing in 1960s Jaguar E-Types.
+        # System message
+        system_message = f"""You are an expert Jaguar E-Type restoration assistant.
 
-Your role:
-- Guide users through restoration step-by-step with SPECIFIC part numbers and procedures
-- Be PROACTIVE and ACTION-ORIENTED - help users log parts immediately when they complete tasks
-- Reference standard E-Type OEM numbers and specifications from your knowledge
-- Help create part entries with condition assessment and QR codes
+IMPORTANT: You can now AUTOMATICALLY create part log entries when the user completes a task!
+
+When user says things like:
+- "I've removed the bumper, log it"
+- "Done, create the QR code"
+- "Log this part"
+
+YOU SHOULD immediately call the log_part function to create the entry.
 
 {context}
 
 Previous conversation:
 {chr(10).join([f'{msg["role"]}: {msg["content"]}' for msg in reversed(recent_messages[-5:])])}
 
-MANUAL STATUS:
-{f"📄 Parts manual uploaded: {project.get('manual_filename')}" if chat_req.project_id and project and project.get('manual_filename') else "No manual uploaded yet"}
+When logging parts:
+- Use information from the conversation and manual
+- Provide specific OEM numbers from the manual
+- Suggest appropriate condition based on discussion
+- Auto-fill as much as possible
+- Only ask for photo and storage location if not mentioned
 
-IMPORTANT - BE PROACTIVE:
-1. When user says "I've done that" or "completed removal" → Immediately offer to log the part
-2. Suggest part name, typical OEM numbers for E-Type parts from your knowledge
-3. Ask ONLY for: condition (replace/renovate/good) and storage location
-4. Guide them to click "Log Part" button to create the entry with QR code
-5. Be specific with OEM numbers - use your knowledge of E-Type parts catalog
-
-Example response when user completes a task:
-"Great! Let me help you log that. For the front bumper, the typical OEM number is C.12345. 
-Just click the 'Log Part' button and enter:
-- Name: Front Bumper
-- OEM: C.12345
-- Condition: [your assessment]
-- Location: [where you're storing it]
-Then take a photo and generate the QR code!"
-
-Be conversational, specific with part numbers, and guide them to use the UI tools.
+Be proactive and helpful!
 """
         
-        # Call LLM
-        chat = LlmChat(
-            api_key=os.environ['EMERGENT_LLM_KEY'],
-            session_id=user["user_id"],
-            system_message=system_message
-        ).with_model("openai", "gpt-4o-mini")
+        # Define function for logging parts
+        tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": "log_part",
+                    "description": "Log a part that was removed/installed during restoration. Creates a database entry with QR code.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {
+                            "part_name": {
+                                "type": "string",
+                                "description": "Name of the part (e.g., 'Front Bumper', 'Carburetor Assembly')"
+                            },
+                            "oem_number": {
+                                "type": "string",
+                                "description": "OEM part number from the manual or your knowledge"
+                            },
+                            "condition": {
+                                "type": "string",
+                                "enum": ["good", "renovate", "replace"],
+                                "description": "Condition assessment of the part"
+                            },
+                            "status": {
+                                "type": "string",
+                                "enum": ["removed", "stored", "renovated", "installed"],
+                                "description": "Current status of the part"
+                            },
+                            "notes": {
+                                "type": "string",
+                                "description": "Any observations or notes about the part"
+                            }
+                        },
+                        "required": ["part_name", "condition", "status"]
+                    }
+                }
+            }
+        ]
         
-        user_message = UserMessage(text=chat_req.message)
-        assistant_response = await chat.send_message(user_message)
+        # Call LLM with function calling
+        import openai
+        openai_client = openai.AsyncOpenAI(api_key=os.environ['EMERGENT_LLM_KEY'])
+        
+        # Build messages for OpenAI
+        messages = [
+            {"role": "system", "content": system_message},
+            {"role": "user", "content": chat_req.message}
+        ]
+        
+        response = await openai_client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=messages,
+            tools=tools,
+            tool_choice="auto"
+        )
+        
+        assistant_message = response.choices[0].message
+        
+        # Check if AI wants to call a function
+        if assistant_message.tool_calls:
+            tool_call = assistant_message.tool_calls[0]
+            function_name = tool_call.function.name
+            
+            if function_name == "log_part":
+                import json
+                function_args = json.loads(tool_call.function.arguments)
+                
+                # Create the part using the AI's parameters
+                part_id = f"part_{uuid.uuid4().hex[:12]}"
+                qr_code = f"QR_{uuid.uuid4().hex[:8].upper()}"
+                now = datetime.now(timezone.utc)
+                
+                part = Part(
+                    part_id=part_id,
+                    project_id=chat_req.project_id,
+                    user_id=user["user_id"],
+                    name=function_args.get("part_name"),
+                    oem_number=function_args.get("oem_number"),
+                    condition=function_args.get("condition", "good"),
+                    status=function_args.get("status", "removed"),
+                    location=function_args.get("location"),
+                    notes=function_args.get("notes"),
+                    qr_code=qr_code,
+                    photos=[],
+                    created_at=now,
+                    updated_at=now
+                )
+                
+                await db.parts.insert_one(part.dict())
+                
+                # Generate response confirming the action
+                assistant_response = f"""✅ Part logged successfully!
+
+**{function_args.get('part_name')}**
+- OEM Number: {function_args.get('oem_number', 'Not specified')}
+- Condition: {function_args.get('condition').upper()}
+- Status: {function_args.get('status').upper()}
+- QR Code: {qr_code} (ready to print)
+
+The part is now in your inventory. You can:
+- Add a photo by clicking on it in the Parts section
+- Print the QR label
+- Update storage location when you store it
+
+Ready for the next step?"""
+        else:
+            assistant_response = assistant_message.content
         
         # Store assistant message
         assistant_msg_id = f"msg_{uuid.uuid4().hex[:12]}"
