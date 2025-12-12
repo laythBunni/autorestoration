@@ -460,7 +460,7 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
                         
                         # Read the file (limit to first 50KB for AI context)
                         grid_out = await fs_bucket.open_download_stream(file_id)
-                        manual_bytes = await grid_out.read(50000)  # First 50KB
+                        _manual_bytes = await grid_out.read(50000)  # First 50KB
                         
                         # TODO: Extract text from PDF bytes for AI context
                         # For now, just indicate manual is available
