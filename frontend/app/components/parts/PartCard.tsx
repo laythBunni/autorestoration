@@ -194,4 +194,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: '#6b7280',
   },
+  editButton: {
+    padding: 8,
+  },
 });
