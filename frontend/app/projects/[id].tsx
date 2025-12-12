@@ -182,6 +182,7 @@ export default function ProjectDetailPage() {
                     key={part.part_id}
                     part={part}
                     onPress={() => handlePartClick(part)}
+                    onEdit={() => handlePartLongPress(part)}
                   />
                 ))}
               </View>
