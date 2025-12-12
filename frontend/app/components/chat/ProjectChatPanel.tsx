@@ -96,17 +96,35 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         wrapperStyle={{
           right: {
             backgroundColor: '#2563eb',
+            marginBottom: 12,
+            marginRight: 8,
           },
           left: {
             backgroundColor: '#1f2937',
+            marginBottom: 12,
+            marginLeft: 8,
           },
         }}
         textStyle={{
           right: {
             color: '#ffffff',
+            fontSize: 15,
+            lineHeight: 22,
+            paddingHorizontal: 4,
           },
           left: {
             color: '#ffffff',
+            fontSize: 15,
+            lineHeight: 22,
+            paddingHorizontal: 4,
+          },
+        }}
+        containerStyle={{
+          right: {
+            marginBottom: 8,
+          },
+          left: {
+            marginBottom: 8,
           },
         }}
       />
