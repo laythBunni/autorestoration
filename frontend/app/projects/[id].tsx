@@ -191,18 +191,20 @@ export default function ProjectDetailPage() {
         </ScrollView>
 
         {/* Right Panel - AI Chat */}
-        <View style={[styles.chatPanel, isWideScreen && styles.chatPanelWide]}>
-          <View style={styles.chatHeader}>
-            <View style={styles.chatHeaderContent}>
-              <Ionicons name="chatbubble-ellipses" size={24} color="#2563eb" />
-              <Text style={styles.chatTitle}>Restoration Assistant</Text>
+        {isWideScreen ? (
+          <View style={[styles.chatPanel, styles.chatPanelWide]}>
+            <View style={styles.chatHeader}>
+              <View style={styles.chatHeaderContent}>
+                <Ionicons name="chatbubble-ellipses" size={24} color="#2563eb" />
+                <Text style={styles.chatTitle}>Restoration Assistant</Text>
+              </View>
+              <Text style={styles.chatSubtitle}>
+                AI-guided restoration with manual knowledge
+              </Text>
             </View>
-            <Text style={styles.chatSubtitle}>
-              AI-guided restoration with manual knowledge
-            </Text>
+            <ProjectChatPanel projectId={project.project_id} />
           </View>
-          <ProjectChatPanel projectId={project.project_id} />
-        </View>
+        ) : null}
       </View>
 
       <PartFormModal
@@ -334,18 +336,22 @@ const styles = StyleSheet.create({
   partsList: {
   },
   chatPanel: {
-    flex: 1,
     backgroundColor: '#111111',
     borderLeftWidth: 1,
     borderLeftColor: '#1f2937',
   },
   chatPanelWide: {
     flex: 0.5,
+    minWidth: 400,
+    maxWidth: 600,
   },
   chatHeader: {
-    padding: 20,
+    paddingTop: 20,
+    paddingBottom: 16,
+    paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#1f2937',
+    backgroundColor: '#111111',
   },
   chatHeaderContent: {
     flexDirection: 'row',
@@ -356,6 +362,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: '#ffffff',
+    marginLeft: 12,
   },
   chatSubtitle: {
     fontSize: 14,
