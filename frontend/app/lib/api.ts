@@ -98,4 +98,46 @@ export const chatApi = {
   },
 };
 
+// Auth API
+export const authApi = {
+  register: async (email: string, password: string, name: string) => {
+    const response = await api.post('/api/auth/register', {
+      email,
+      password,
+      name,
+    });
+    return response.data;
+  },
+
+  login: async (email: string, password: string) => {
+    const response = await api.post('/api/auth/login', {
+      email,
+      password,
+    });
+    return response.data;
+  },
+
+  requestPasswordReset: async (email: string) => {
+    const response = await api.post('/api/auth/request-password-reset', {
+      email,
+    });
+    return response.data;
+  },
+
+  resetPassword: async (token: string, new_password: string) => {
+    const response = await api.post('/api/auth/reset-password', {
+      token,
+      new_password,
+    });
+    return response.data;
+  },
+
+  verifyEmail: async (token: string) => {
+    const response = await api.get('/api/auth/verify-email', {
+      params: { token },
+    });
+    return response.data;
+  },
+};
+
 export default api;
