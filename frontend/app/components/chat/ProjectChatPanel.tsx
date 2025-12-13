@@ -28,7 +28,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         createdAt: new Date(msg.timestamp),
         user: {
           _id: msg.role === 'user' ? user?.user_id || '1' : '2',
-          name: msg.role === 'user' ? user?.name : 'Restoration Assistant',
+          name: msg.role === 'user' ? user?.name : 'Assistant',
           avatar: msg.role === 'user' ? user?.picture : undefined,
         },
       }));
@@ -39,11 +39,11 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         setMessages([
           {
             _id: 'welcome',
-            text: `🔧 Welcome to your restoration project workspace!\n\nI'm here to guide you through every step:\n\n📖 I've analyzed your parts manual\n🔍 Ask me about any part or procedure\n📝 I'll help you log parts with photos and QR codes\n✅ Track your progress as we work\n\nWhat would you like to start with today?`,
+            text: `Welcome to your restoration project!\n\nI'm here to guide you through every step using your parts manual.\n\nWhat would you like to work on today?`,
             createdAt: new Date(),
             user: {
               _id: '2',
-              name: 'Restoration Assistant',
+              name: 'Assistant',
             },
           },
         ]);
@@ -67,7 +67,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         createdAt: new Date(),
         user: {
           _id: '2',
-          name: 'Restoration Assistant',
+          name: 'Assistant',
         },
       };
 
@@ -80,7 +80,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         createdAt: new Date(),
         user: {
           _id: '2',
-          name: 'Restoration Assistant',
+          name: 'Assistant',
         },
       };
       setMessages(previousMessages => GiftedChat.append(previousMessages, [errorMessage]));
@@ -101,7 +101,6 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
             paddingVertical: 4,
             paddingHorizontal: 8,
             borderRadius: 16,
-            maxWidth: '75%',
           },
           left: {
             backgroundColor: '#1f2937',
@@ -110,7 +109,6 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
             paddingVertical: 4,
             paddingHorizontal: 8,
             borderRadius: 16,
-            maxWidth: '75%',
           },
         }}
         textStyle={{
@@ -132,9 +130,11 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         containerStyle={{
           right: {
             marginBottom: 16,
+            maxWidth: '85%',
           },
           left: {
             marginBottom: 16,
+            maxWidth: '85%',
           },
         }}
         timeTextStyle={{
@@ -164,11 +164,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-    >
+    <View style={styles.container}>
       <GiftedChat
         messages={messages}
         onSend={messages => onSend(messages)}
@@ -184,8 +180,11 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         alwaysShowSend
         scrollToBottom
         messagesContainerStyle={styles.messagesContainer}
+        listViewProps={{
+          style: styles.listView,
+        }}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 };
 
