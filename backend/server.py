@@ -643,8 +643,11 @@ Be proactive and helpful!
         }
     
     except Exception as e:
-        logging.error(f"Chat error: {str(e)}")
-        raise HTTPException(status_code=500, detail=str(e))
+        import traceback
+        error_details = traceback.format_exc()
+        logging.error(f"Chat error: {str(e)}\n{error_details}")
+        print(f"CHAT ERROR: {str(e)}\n{error_details}")
+        raise HTTPException(status_code=500, detail=f"Chat error: {str(e)}")
 
 @api_router.get("/chat/history", response_model=List[ChatMessage])
 async def get_chat_history(project_id: Optional[str] = None, limit: int = 50, user = Depends(get_current_user)):
