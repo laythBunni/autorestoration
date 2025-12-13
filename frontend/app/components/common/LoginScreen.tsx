@@ -275,7 +275,7 @@ export const LoginScreen = () => {
           <Ionicons name="car-sport" size={80} color="#2563eb" />
         </View>
         
-        <Text style={styles.title}>Jaguar E-Type</Text>
+        <Text style={styles.title}>Classic Car</Text>
         <Text style={styles.subtitle}>Restoration Manager</Text>
 
         {/* Tab Switcher */}
