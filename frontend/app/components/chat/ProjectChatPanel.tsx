@@ -96,35 +96,57 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         wrapperStyle={{
           right: {
             backgroundColor: '#2563eb',
-            marginBottom: 12,
-            marginRight: 8,
+            marginVertical: 4,
+            marginHorizontal: 8,
+            paddingVertical: 4,
+            paddingHorizontal: 8,
+            borderRadius: 16,
+            maxWidth: '75%',
           },
           left: {
             backgroundColor: '#1f2937',
-            marginBottom: 12,
-            marginLeft: 8,
+            marginVertical: 4,
+            marginHorizontal: 8,
+            paddingVertical: 4,
+            paddingHorizontal: 8,
+            borderRadius: 16,
+            maxWidth: '75%',
           },
         }}
         textStyle={{
           right: {
             color: '#ffffff',
             fontSize: 15,
-            lineHeight: 22,
-            paddingHorizontal: 4,
+            lineHeight: 24,
+            paddingVertical: 8,
+            paddingHorizontal: 12,
           },
           left: {
             color: '#ffffff',
             fontSize: 15,
-            lineHeight: 22,
-            paddingHorizontal: 4,
+            lineHeight: 24,
+            paddingVertical: 8,
+            paddingHorizontal: 12,
           },
         }}
         containerStyle={{
           right: {
-            marginBottom: 8,
+            marginBottom: 16,
           },
           left: {
-            marginBottom: 8,
+            marginBottom: 16,
+          },
+        }}
+        timeTextStyle={{
+          right: {
+            color: '#bfdbfe',
+            fontSize: 11,
+            marginTop: 4,
+          },
+          left: {
+            color: '#9ca3af',
+            fontSize: 11,
+            marginTop: 4,
           },
         }}
       />
