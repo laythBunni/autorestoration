@@ -192,9 +192,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0c0c0c',
+    width: '100%',
+    maxWidth: '100%',
   },
   messagesContainer: {
     backgroundColor: '#0c0c0c',
+    paddingHorizontal: 8,
+  },
+  listView: {
+    paddingHorizontal: 8,
   },
   sendButton: {
     marginRight: 12,
