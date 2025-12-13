@@ -377,7 +377,7 @@ async def register_user(user_data: UserRegister, response: Response):
         </html>
         """
         
-        await send_email(user_data.email, "Verify Your Email - Jaguar E-Type Restoration Manager", email_body)
+        await send_email(user_data.email, "Verify Your Email - Classic Car Restoration Manager", email_body)
         
         # Create session (allow login before verification)
         session_token = secrets.token_urlsafe(32)
