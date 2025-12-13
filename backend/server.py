@@ -309,6 +309,284 @@ async def logout(request: Request, response: Response):
     response.delete_cookie("session_token")
     return {"message": "Logged out successfully"}
 
+
+@api_router.post("/auth/register")
+async def register_user(user_data: UserRegister, response: Response):
+    """Register a new user with email and password"""
+    try:
+        # Validate password strength
+        if len(user_data.password) < 8:
+            raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
+        
+        # Check if user already exists
+        existing_user = await db.users.find_one({"email": user_data.email.lower()}, {"_id": 0})
+        if existing_user:
+            raise HTTPException(status_code=400, detail="Email already registered")
+        
+        # Create user
+        user_id = f"user_{uuid.uuid4().hex[:12]}"
+        password_hash = hash_password(user_data.password)
+        verification_token = generate_verification_token()
+        
+        new_user = {
+            "user_id": user_id,
+            "email": user_data.email.lower(),
+            "name": user_data.name,
+            "password_hash": password_hash,
+            "auth_provider": "email",
+            "email_verified": False,
+            "verification_token": verification_token,
+            "picture": None,
+            "created_at": datetime.now(timezone.utc)
+        }
+        
+        await db.users.insert_one(new_user)
+        
+        # Send verification email
+        app_url = os.environ.get('EXPO_PUBLIC_BACKEND_URL', 'http://localhost:3000')
+        verification_link = f"{app_url}/verify-email?token={verification_token}"
+        
+        email_body = f"""
+        <html>
+        <body style="font-family: Arial, sans-serif; padding: 20px; background-color: #f5f5f5;">
+            <div style="max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <h1 style="color: #2563eb; margin-bottom: 20px;">Welcome to Jaguar E-Type Restoration Manager!</h1>
+                <p style="font-size: 16px; line-height: 1.6; color: #333;">Hi {user_data.name},</p>
+                <p style="font-size: 16px; line-height: 1.6; color: #333;">
+                    Thank you for registering! Please verify your email address by clicking the button below:
+                </p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{verification_link}" 
+                       style="display: inline-block; padding: 15px 30px; background-color: #2563eb; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">
+                        Verify Email Address
+                    </a>
+                </div>
+                <p style="font-size: 14px; color: #666;">
+                    Or copy and paste this link into your browser:<br>
+                    <a href="{verification_link}" style="color: #2563eb;">{verification_link}</a>
+                </p>
+                <p style="font-size: 14px; color: #666; margin-top: 30px;">
+                    If you didn't create an account, please ignore this email.
+                </p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        await send_email(user_data.email, "Verify Your Email - Jaguar E-Type Restoration Manager", email_body)
+        
+        # Create session (allow login before verification)
+        session_token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        await db.user_sessions.insert_one({
+            "user_id": user_id,
+            "session_token": session_token,
+            "expires_at": expires_at,
+            "created_at": datetime.now(timezone.utc)
+        })
+        
+        # Set httpOnly cookie
+        response.set_cookie(
+            key="session_token",
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="none",
+            path="/",
+            max_age=7*24*60*60
+        )
+        
+        return {
+            "user_id": user_id,
+            "email": user_data.email,
+            "name": user_data.name,
+            "message": "Registration successful! Please check your email to verify your account."
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Registration error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Registration failed")
+
+@api_router.post("/auth/login")
+async def login_user(credentials: UserLogin, response: Response):
+    """Login with email and password"""
+    try:
+        # Find user
+        user = await db.users.find_one({"email": credentials.email.lower()}, {"_id": 0})
+        if not user or user.get("auth_provider") != "email":
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+        # Verify password
+        if not verify_password(credentials.password, user["password_hash"]):
+            raise HTTPException(status_code=401, detail="Invalid email or password")
+        
+        # Create session
+        session_token = secrets.token_urlsafe(32)
+        expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+        await db.user_sessions.insert_one({
+            "user_id": user["user_id"],
+            "session_token": session_token,
+            "expires_at": expires_at,
+            "created_at": datetime.now(timezone.utc)
+        })
+        
+        # Set httpOnly cookie
+        response.set_cookie(
+            key="session_token",
+            value=session_token,
+            httponly=True,
+            secure=True,
+            samesite="none",
+            path="/",
+            max_age=7*24*60*60
+        )
+        
+        return {
+            "user_id": user["user_id"],
+            "email": user["email"],
+            "name": user["name"],
+            "email_verified": user.get("email_verified", False)
+        }
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Login error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Login failed")
+
+@api_router.post("/auth/request-password-reset")
+async def request_password_reset(request_data: PasswordResetRequest):
+    """Request a password reset email"""
+    try:
+        user = await db.users.find_one({"email": request_data.email.lower()}, {"_id": 0})
+        
+        # Don't reveal if email exists or not (security best practice)
+        if not user or user.get("auth_provider") != "email":
+            return {"message": "If that email is registered, you will receive a password reset link."}
+        
+        # Generate reset token
+        reset_token = generate_verification_token()
+        reset_token_expires = datetime.now(timezone.utc) + timedelta(hours=1)
+        
+        # Store reset token
+        await db.users.update_one(
+            {"email": request_data.email.lower()},
+            {"$set": {
+                "reset_token": reset_token,
+                "reset_token_expires": reset_token_expires
+            }}
+        )
+        
+        # Send reset email
+        app_url = os.environ.get('EXPO_PUBLIC_BACKEND_URL', 'http://localhost:3000')
+        reset_link = f"{app_url}/reset-password?token={reset_token}"
+        
+        email_body = f"""
+        <html>
+        <body style="font-family: Arial, sans-serif; padding: 20px; background-color: #f5f5f5;">
+            <div style="max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <h1 style="color: #2563eb; margin-bottom: 20px;">Reset Your Password</h1>
+                <p style="font-size: 16px; line-height: 1.6; color: #333;">Hi {user["name"]},</p>
+                <p style="font-size: 16px; line-height: 1.6; color: #333;">
+                    We received a request to reset your password. Click the button below to create a new password:
+                </p>
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="{reset_link}" 
+                       style="display: inline-block; padding: 15px 30px; background-color: #2563eb; color: white; text-decoration: none; border-radius: 5px; font-weight: bold;">
+                        Reset Password
+                    </a>
+                </div>
+                <p style="font-size: 14px; color: #666;">
+                    Or copy and paste this link into your browser:<br>
+                    <a href="{reset_link}" style="color: #2563eb;">{reset_link}</a>
+                </p>
+                <p style="font-size: 14px; color: #ef4444; margin-top: 30px;">
+                    This link will expire in 1 hour.
+                </p>
+                <p style="font-size: 14px; color: #666;">
+                    If you didn't request a password reset, please ignore this email. Your password will remain unchanged.
+                </p>
+            </div>
+        </body>
+        </html>
+        """
+        
+        await send_email(user["email"], "Reset Your Password - Jaguar E-Type Restoration Manager", email_body)
+        
+        return {"message": "If that email is registered, you will receive a password reset link."}
+    
+    except Exception as e:
+        logging.error(f"Password reset request error: {str(e)}")
+        # Don't reveal errors to user
+        return {"message": "If that email is registered, you will receive a password reset link."}
+
+@api_router.post("/auth/reset-password")
+async def reset_password(reset_data: PasswordReset):
+    """Reset password with token"""
+    try:
+        # Validate password strength
+        if len(reset_data.new_password) < 8:
+            raise HTTPException(status_code=400, detail="Password must be at least 8 characters long")
+        
+        # Find user with valid token
+        user = await db.users.find_one({
+            "reset_token": reset_data.token,
+            "reset_token_expires": {"$gt": datetime.now(timezone.utc)}
+        }, {"_id": 0})
+        
+        if not user:
+            raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+        
+        # Update password and clear reset token
+        new_password_hash = hash_password(reset_data.new_password)
+        await db.users.update_one(
+            {"user_id": user["user_id"]},
+            {"$set": {
+                "password_hash": new_password_hash,
+                "reset_token": None,
+                "reset_token_expires": None
+            }}
+        )
+        
+        # Invalidate all existing sessions for security
+        await db.user_sessions.delete_many({"user_id": user["user_id"]})
+        
+        return {"message": "Password reset successfully. Please log in with your new password."}
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Password reset error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Password reset failed")
+
+@api_router.get("/auth/verify-email")
+async def verify_email(token: str):
+    """Verify email address"""
+    try:
+        user = await db.users.find_one({"verification_token": token}, {"_id": 0})
+        if not user:
+            raise HTTPException(status_code=400, detail="Invalid verification token")
+        
+        # Update user as verified
+        await db.users.update_one(
+            {"user_id": user["user_id"]},
+            {"$set": {
+                "email_verified": True,
+                "verification_token": None
+            }}
+        )
+        
+        return {"message": "Email verified successfully!"}
+    
+    except HTTPException:
+        raise
+    except Exception as e:
+        logging.error(f"Email verification error: {str(e)}")
+        raise HTTPException(status_code=500, detail="Verification failed")
+
+
 # ============= PROJECT ENDPOINTS =============
 @api_router.get("/projects", response_model=List[Project])
 async def get_projects(user = Depends(get_current_user)):
