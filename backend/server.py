@@ -269,6 +269,10 @@ async def create_session(request: Request, response: Response):
             "email": session_data.email,
             "name": session_data.name,
             "picture": session_data.picture,
+            "auth_provider": "google",
+            "email_verified": True,  # Google already verified
+            "password_hash": None,
+            "verification_token": None,
             "created_at": datetime.now(timezone.utc)
         })
     else:
