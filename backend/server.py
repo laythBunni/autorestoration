@@ -354,7 +354,7 @@ async def register_user(user_data: UserRegister, response: Response):
         <html>
         <body style="font-family: Arial, sans-serif; padding: 20px; background-color: #f5f5f5;">
             <div style="max-width: 600px; margin: 0 auto; background-color: white; padding: 30px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
-                <h1 style="color: #2563eb; margin-bottom: 20px;">Welcome to Jaguar E-Type Restoration Manager!</h1>
+                <h1 style="color: #2563eb; margin-bottom: 20px;">Welcome to Classic Car Restoration Manager!</h1>
                 <p style="font-size: 16px; line-height: 1.6; color: #333;">Hi {user_data.name},</p>
                 <p style="font-size: 16px; line-height: 1.6; color: #333;">
                     Thank you for registering! Please verify your email address by clicking the button below:
