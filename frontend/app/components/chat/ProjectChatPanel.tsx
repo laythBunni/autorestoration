@@ -97,44 +97,40 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
           right: {
             backgroundColor: '#2563eb',
             marginVertical: 4,
-            marginHorizontal: 8,
+            marginRight: 12,
+            borderRadius: 18,
             paddingVertical: 4,
-            paddingHorizontal: 8,
-            borderRadius: 16,
+            paddingHorizontal: 4,
+            maxWidth: '75%',
           },
           left: {
             backgroundColor: '#1f2937',
             marginVertical: 4,
-            marginHorizontal: 8,
+            marginLeft: 12,
+            borderRadius: 18,
             paddingVertical: 4,
-            paddingHorizontal: 8,
-            borderRadius: 16,
+            paddingHorizontal: 4,
+            maxWidth: '75%',
           },
         }}
         textStyle={{
           right: {
             color: '#ffffff',
             fontSize: 15,
-            lineHeight: 24,
-            paddingVertical: 8,
-            paddingHorizontal: 12,
+            lineHeight: 22,
           },
           left: {
             color: '#ffffff',
             fontSize: 15,
-            lineHeight: 24,
-            paddingVertical: 8,
-            paddingHorizontal: 12,
+            lineHeight: 22,
           },
         }}
         containerStyle={{
           right: {
-            marginBottom: 16,
-            maxWidth: '85%',
+            marginBottom: 12,
           },
           left: {
-            marginBottom: 16,
-            maxWidth: '85%',
+            marginBottom: 12,
           },
         }}
         timeTextStyle={{
@@ -164,7 +160,11 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
   };
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView 
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+    >
       <GiftedChat
         messages={messages}
         onSend={messages => onSend(messages)}
@@ -180,11 +180,16 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
         alwaysShowSend
         scrollToBottom
         messagesContainerStyle={styles.messagesContainer}
+        textInputStyle={styles.textInput}
+        composerHeight={56}
+        minComposerHeight={56}
+        maxComposerHeight={120}
         listViewProps={{
           style: styles.listView,
+          contentContainerStyle: styles.listContentContainer,
         }}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 };
 
@@ -192,20 +197,42 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#0c0c0c',
-    width: '100%',
-    maxWidth: '100%',
   },
   messagesContainer: {
     backgroundColor: '#0c0c0c',
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
+    paddingBottom: 8,
   },
   listView: {
-    paddingHorizontal: 8,
+    flex: 1,
+  },
+  listContentContainer: {
+    paddingTop: 16,
+    paddingBottom: 8,
+  },
+  textInput: {
+    backgroundColor: '#1f2937',
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 12,
+    color: '#ffffff',
+    fontSize: 15,
+    lineHeight: 20,
+    marginLeft: 12,
+    marginRight: 8,
+    marginTop: 8,
+    marginBottom: 8,
+    minHeight: 44,
   },
   sendButton: {
     marginRight: 12,
-    marginBottom: 8,
+    marginBottom: 12,
     justifyContent: 'center',
     alignItems: 'center',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#1f2937',
   },
 });
