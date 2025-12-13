@@ -517,7 +517,7 @@ async def request_password_reset(request_data: PasswordResetRequest):
         </html>
         """
         
-        await send_email(user["email"], "Reset Your Password - Jaguar E-Type Restoration Manager", email_body)
+        await send_email(user["email"], "Reset Your Password - Classic Car Restoration Manager", email_body)
         
         return {"message": "If that email is registered, you will receive a password reset link."}
     
