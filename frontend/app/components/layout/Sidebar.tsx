@@ -72,9 +72,15 @@ export const Sidebar = () => {
           </View>
         </View>
         <TouchableOpacity onPress={logout} style={styles.logoutButton}>
-          <Ionicons name="log-out-outline" size={20} color="#ef4444" />
+          <Ionicons name="log-out-outline" size={24} color="#ef4444" />
         </TouchableOpacity>
       </View>
+      
+      {/* Logout Button (More Visible) */}
+      <TouchableOpacity onPress={logout} style={styles.logoutButtonFull}>
+        <Ionicons name="log-out-outline" size={20} color="#ef4444" />
+        <Text style={styles.logoutText}>Logout</Text>
+      </TouchableOpacity>
     </View>
   );
 };
