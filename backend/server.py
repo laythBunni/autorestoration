@@ -197,6 +197,44 @@ class ManualUpload(BaseModel):
     filename: str
     content: str  # base64 encoded
 
+# ============= EMAIL HELPERS =============
+async def send_email(to_email: str, subject: str, body_html: str):
+    """Send email using SMTP"""
+    try:
+        message = EmailMessage()
+        message["From"] = f"{os.environ['SMTP_FROM_NAME']} <{os.environ['SMTP_FROM_EMAIL']}>"
+        message["To"] = to_email
+        message["Subject"] = subject
+        message.set_content(body_html, subtype="html")
+        
+        await aiosmtplib.send(
+            message,
+            hostname=os.environ['SMTP_HOST'],
+            port=int(os.environ['SMTP_PORT']),
+            username=os.environ['SMTP_USERNAME'],
+            password=os.environ['SMTP_PASSWORD'],
+            use_tls=True
+        )
+        logging.info(f"Email sent successfully to {to_email}")
+        return True
+    except Exception as e:
+        logging.error(f"Failed to send email: {str(e)}")
+        return False
+
+def hash_password(password: str) -> str:
+    """Hash password using bcrypt"""
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
+    return hashed.decode('utf-8')
+
+def verify_password(password: str, hashed: str) -> bool:
+    """Verify password against hash"""
+    return bcrypt.checkpw(password.encode('utf-8'), hashed.encode('utf-8'))
+
+def generate_verification_token() -> str:
+    """Generate a secure random token"""
+    return secrets.token_urlsafe(32)
+
 # ============= AUTH ENDPOINTS =============
 @api_router.post("/auth/session")
 async def create_session(request: Request, response: Response):
