@@ -18,6 +18,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: () => Promise<void>;
+  loginWithEmail: (userData: any) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
 }
