@@ -107,7 +107,7 @@ export const ProjectChatPanel: React.FC<ProjectChatPanelProps> = ({ projectId })
             backgroundColor: '#1f2937',
             marginVertical: 4,
             marginLeft: 12,
-            marginRight: 48,
+            marginRight: 12,
             borderRadius: 18,
             paddingVertical: 6,
             paddingHorizontal: 6,
