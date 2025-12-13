@@ -26,7 +26,7 @@ export const Sidebar = () => {
       {/* Logo/Branding */}
       <View style={styles.header}>
         <Ionicons name="car-sport" size={32} color="#2563eb" />
-        <Text style={styles.title}>E-Type</Text>
+        <Text style={styles.title}>Classic Car</Text>
         <Text style={styles.subtitle}>Restoration</Text>
       </View>
 
