@@ -155,6 +155,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       await axios.post(`${BACKEND_URL}/api/auth/logout`, {}, { withCredentials: true });
       await AsyncStorage.removeItem('user');
       setUser(null);
+      
+      // Navigate to login page
+      router.replace('/');
     } catch (error) {
       console.error('Logout error:', error);
     }
