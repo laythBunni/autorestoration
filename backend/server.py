@@ -852,16 +852,40 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
         
         # If project-specific, get project details and manual
         project_context = ""
+        parts_logged_context = ""
         if chat_req.project_id:
             project = await db.projects.find_one({"project_id": chat_req.project_id}, {"_id": 0})
             if project:
-                project_context = f"\nCurrent Project: {project['name']} - {project['year']} {project['model']} (VIN: {project['vin']})\n"
+                project_context = f"\n=== CURRENT PROJECT ===\n"
+                project_context += f"Project: {project['name']}\n"
+                project_context += f"Vehicle: {project['year']} {project['model']}\n"
+                project_context += f"VIN: {project['vin']}\n"
+                project_context += f"Progress: {project.get('progress_percentage', 0)}%\n"
+                project_context += f"Description: {project.get('description', 'N/A')}\n"
+                
+                # Get all parts for this project
+                parts = await db.parts.find({"project_id": chat_req.project_id}, {"_id": 0}).to_list(1000)
+                if parts:
+                    parts_logged_context = f"\n=== PARTS ALREADY LOGGED ({len(parts)} parts) ===\n"
+                    for part in parts:
+                        parts_logged_context += f"- {part['name']}"
+                        if part.get('oem_number'):
+                            parts_logged_context += f" (OEM: {part['oem_number']})"
+                        parts_logged_context += f" - Status: {part.get('status', 'unknown')}, Condition: {part.get('condition', 'unknown')}"
+                        if part.get('location'):
+                            parts_logged_context += f", Location: {part['location']}"
+                        if part.get('notes'):
+                            parts_logged_context += f", Notes: {part['notes']}"
+                        parts_logged_context += f"\n"
+                    parts_logged_context += "=== END OF LOGGED PARTS ===\n"
+                else:
+                    parts_logged_context = "\n[No parts logged yet in this project]\n"
                 
                 # If manual text is available, include it in context
                 if project.get('manual_content') and len(project.get('manual_content', '')) > 100:
                     manual_text = project.get('manual_content', '')
                     project_context += f"\n=== PARTS MANUAL: {project.get('manual_filename')} ===\n"
-                    project_context += f"{manual_text[:20000]}\n"
+                    project_context += f"{manual_text[:15000]}\n"
                     project_context += "=== END OF MANUAL EXCERPT ===\n\n"
                     project_context += "You have access to the parts manual above. Reference specific OEM numbers and procedures.\n"
         
@@ -873,6 +897,7 @@ async def chat_with_assistant(chat_req: ChatRequest, user = Depends(get_current_
                 context += f"- {proj['name']}: {proj['year']} {proj['model']} (Progress: {proj.get('progress_percentage', 0)}%)\n"
         
         context += project_context
+        context += parts_logged_context
         
         # System message
         system_message = f"""You are an expert classic car restoration assistant specializing in 1960s Jaguar E-Types.
